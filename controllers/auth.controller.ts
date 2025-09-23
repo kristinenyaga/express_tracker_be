@@ -26,11 +26,20 @@ export async function Login(req:Request, res:Response) {
     const accessToken = generateAccessToken(user.id)
     const refreshToken = generateRefreshToken(user.id)
 
-    return res.status(200).json({
+    res.status(200).json({
       message: "credentials validated successfully",
       data: {
         accessToken,
         refreshToken
+      }
+    })
+    
+    await prisma.refreshToken.create({
+      data: {
+        token: refreshToken,
+        userId: user.id,
+        expiresAt: new Date(Date.now() + 1 * 24 * 60 * 60 * 1000),
+        device: req.headers["user-agent"] ?? null
       }
     })
     
@@ -76,4 +85,8 @@ export async function Register(req: Request, res: Response) {
   catch (error) {
     return res.status(500).json("internal server error")
   }
+}
+
+export async function refreshToken(req: Request, res: Response) {
+  
 }

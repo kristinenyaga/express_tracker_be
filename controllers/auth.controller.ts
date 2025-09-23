@@ -2,10 +2,41 @@ import { Request, Response } from "express";
 import { registerSchema } from "../schemas/auth.schema";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from 'bcrypt'
+import { generateAccessToken, generateRefreshToken } from "../utils/auth";
 const prisma = new PrismaClient()
 
 export async function Login(req:Request, res:Response) {
-  
+  const { email, password } = req.body
+  try {
+
+    const user = await prisma.user.findFirst({
+      where: { email }
+    })
+
+    if (!user) {
+      return res.status(401).json({message:"User not found"})
+    }
+
+    const ifPasswordMatch = await bcrypt.compare(password, user.password)
+
+    if (!ifPasswordMatch) {
+      return res.status(401).json({message:'Invalid credentials'})
+    }
+
+    const accessToken = generateAccessToken(user.id)
+    const refreshToken = generateRefreshToken(user.id)
+
+    return res.status(200).json({
+      message: "credentials validated successfully",
+      data: {
+        accessToken,
+        refreshToken
+      }
+    })
+    
+  } catch (error) {
+    return res.status(500).json("internal server error")
+  }
 }
 
 export async function Register(req: Request, res: Response) {
